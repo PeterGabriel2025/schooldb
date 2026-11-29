@@ -33,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
     master: ['Master Sheets', 'Class results by academic session and term'],
     results: ['Student Results', 'Individual student academic records'],
     reports: ['Reports & Exports', 'School reports and result summaries'],
+    'hybrid-comments': ['Hybrid Comments', 'Manage principal comment library'],
     permissions: ['Permissions', 'Role-based access configuration'],
     management: ['Teachers & Subjects', 'School staff, classes and subject assignments'],
     settings: ['Sessions & Settings', 'Academic calendar, assessment and grading']
@@ -83,6 +84,33 @@ document.addEventListener('DOMContentLoaded', () => {
   const resultSessionSelect = document.querySelector('#result-session-select');
   const resultTermSelect = document.querySelector('#result-term-select');
   const resultStudentSelect = document.querySelector('#result-student-select');
+  const principalCommentPanel = document.querySelector('[data-principal-comment-panel]');
+  const principalCommentLibrarySelect = document.querySelector('[data-principal-comment-library]');
+  const principalCommentText = document.querySelector('[data-principal-comment-text]');
+  const principalCommentMessage = document.querySelector('[data-principal-comment-message]');
+  const principalCommentLibraryManager = document.querySelector('[data-principal-comment-library-manager]');
+  const principalCommentLibraryList = document.querySelector('[data-principal-comment-library-list]');
+  const principalLibraryCategory = document.querySelector('[data-principal-library-category]');
+  const principalLibraryText = document.querySelector('[data-principal-library-text]');
+  const hybridCommentGrid = document.querySelector('[data-hybrid-comment-grid]');
+  const hybridCommentFilter = document.querySelector('[data-hybrid-comment-filter]');
+  const hybridCommentForm = document.querySelector('[data-hybrid-comment-form]');
+  const resultPreviewViewport = document.querySelector('[data-result-preview-viewport]');
+  const resultPrintSheet = document.querySelector('[data-result-print-sheet]');
+  const resizeResultPreview = () => {
+    if (!resultPreviewViewport || !resultPrintSheet || !resultPreviewViewport.clientWidth) return;
+    const viewportStyles = window.getComputedStyle(resultPreviewViewport);
+    const horizontalPadding = parseFloat(viewportStyles.paddingLeft) + parseFloat(viewportStyles.paddingRight);
+    const verticalPadding = parseFloat(viewportStyles.paddingTop) + parseFloat(viewportStyles.paddingBottom);
+    const availableWidth = resultPreviewViewport.clientWidth - horizontalPadding;
+    const scale = Math.min(1, availableWidth / resultPrintSheet.offsetWidth);
+    resultPrintSheet.style.setProperty('--result-preview-scale', String(scale));
+    resultPreviewViewport.style.height = `${resultPrintSheet.offsetHeight * scale + verticalPadding}px`;
+  };
+  if (resultPreviewViewport && resultPrintSheet && 'ResizeObserver' in window) {
+    new ResizeObserver(resizeResultPreview).observe(resultPreviewViewport);
+  }
+  window.addEventListener('resize', resizeResultPreview);
   const subjectOfferingSearch = document.querySelector('[data-subject-offering-search]');
   const subjectSearchEmpty = document.querySelector('[data-subject-search-empty]');
   const sectionAssessmentSelect = document.querySelector('[data-section-assessment-select]');
@@ -107,6 +135,11 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentSessions = [];
   let currentTeacherClassIds = new Set();
   let currentTeacherClassSessions = new Set();
+  let principalCommentLibrary = [];
+  let principalCommentRecord = null;
+  let principalCommentAverage = null;
+  let principalLibraryEditingId = '';
+  let hybridCommentEditingId = '';
   let currentTeacherClassSessionMap = new Map();
   let currentTeacherSubjectOfferingIds = new Set();
   let currentTeacherSubjectTerms = new Map();
@@ -479,6 +512,9 @@ document.addEventListener('DOMContentLoaded', () => {
     title.textContent = pageTitles[pageName][0];
     subtitle.textContent = pageTitles[pageName][1];
     scheduleWorkspaceSave();
+    if (pageName === 'hybrid-comments') {
+      void loadHybridCommentPage();
+    }
   };
 
   navItems.forEach((item) => item.addEventListener('click', () => {
@@ -2111,6 +2147,176 @@ document.addEventListener('DOMContentLoaded', () => {
     if (field === 'average' || field === 'position') setPrintResultText(field, value);
   };
 
+  const principalCommentCategoryForAverage = (average) => {
+    const value = Number(average);
+    if (!Number.isFinite(value)) return 'needs_improvement';
+    if (value >= 80) return 'outstanding';
+    if (value >= 70) return 'excellent';
+    if (value >= 60) return 'good';
+    if (value >= 50) return 'fair';
+    return 'needs_improvement';
+  };
+
+  const suggestedPrincipalComment = () => {
+    const category = principalCommentCategoryForAverage(principalCommentAverage);
+    return principalCommentLibrary.find((item) => item.category === category)
+      || principalCommentLibrary[0]
+      || null;
+  };
+
+  const renderPrincipalCommentLibraryList = () => {
+    principalCommentLibraryList.replaceChildren();
+    if (!principalCommentLibrary.length) {
+      const empty = document.createElement('p');
+      empty.className = 'muted-text';
+      empty.textContent = 'No active comments in the library.';
+      principalCommentLibraryList.append(empty);
+      return;
+    }
+    principalCommentLibrary.forEach((item) => {
+      const row = document.createElement('div');
+      row.className = 'principal-comment-library-item';
+      const category = document.createElement('small');
+      category.textContent = item.category.replaceAll('_', ' ').toLocaleUpperCase();
+      const text = document.createElement('span');
+      text.textContent = item.comment;
+      const actions = document.createElement('div');
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'ghost-btn compact';
+      edit.textContent = 'Edit';
+      edit.dataset.editPrincipalLibrary = item.id;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'ghost-btn compact';
+      remove.textContent = 'Delete';
+      remove.dataset.deletePrincipalLibrary = item.id;
+      actions.append(edit, remove);
+      row.append(category, text, actions);
+      principalCommentLibraryList.append(row);
+    });
+  };
+
+  const loadPrincipalCommentControls = async (studentId, classId, sessionId, termId, average) => {
+    principalCommentPanel.hidden = !studentId;
+    principalCommentAverage = average === null || average === undefined ? null : Number(average);
+    principalCommentRecord = null;
+    if (!studentId || !classId || !sessionId || !termId) {
+      principalCommentText.value = '';
+      setPrintResultText('principal-comment', '');
+      return;
+    }
+    const [libraryResult, commentResult] = await Promise.all([
+      supabase.from('principal_comment_library')
+        .select('id, category, comment, display_order')
+        .eq('is_active', true)
+        .order('category')
+        .order('display_order'),
+      supabase.from('student_principal_comments')
+        .select('library_comment_id, comment, manually_edited')
+        .eq('student_id', studentId)
+        .eq('class_id', classId)
+        .eq('academic_session_id', sessionId)
+        .eq('term_id', termId)
+        .maybeSingle()
+    ]);
+    if (libraryResult.error) throw libraryResult.error;
+    if (commentResult.error) throw commentResult.error;
+    principalCommentLibrary = libraryResult.data || [];
+    principalCommentRecord = commentResult.data || null;
+
+    principalCommentLibrarySelect.replaceChildren();
+    const blank = document.createElement('option');
+    blank.value = '';
+    blank.textContent = 'Select a library comment';
+    principalCommentLibrarySelect.append(blank);
+    principalCommentLibrary.forEach((item) => {
+      const option = document.createElement('option');
+      option.value = item.id;
+      option.textContent = `${item.category.replaceAll('_', ' ')} — ${item.comment}`;
+      principalCommentLibrarySelect.append(option);
+    });
+
+    const suggested = suggestedPrincipalComment();
+    if (principalCommentRecord) {
+      principalCommentText.value = principalCommentRecord.comment;
+      principalCommentLibrarySelect.value = principalCommentRecord.library_comment_id || '';
+    } else if (suggested) {
+      principalCommentLibrarySelect.value = suggested.id;
+      principalCommentText.value = suggested.comment;
+    } else {
+      principalCommentText.value = '';
+    }
+    principalCommentMessage.textContent = '';
+    setPrintResultText('principal-comment', principalCommentText.value);
+    renderPrincipalCommentLibraryList();
+  };
+
+  const renderHybridCommentGrid = (comments) => {
+    hybridCommentGrid.replaceChildren();
+    const categoryFilter = hybridCommentFilter.value;
+    const visibleComments = comments.filter((item) =>
+      !categoryFilter || item.category === categoryFilter);
+    if (!visibleComments.length) {
+      const empty = document.createElement('p');
+      empty.className = 'muted-text';
+      empty.textContent = 'No comments match this category.';
+      hybridCommentGrid.append(empty);
+      return;
+    }
+    visibleComments.forEach((item) => {
+      const card = document.createElement('article');
+      card.className = 'hybrid-comment-card';
+      const category = document.createElement('div');
+      category.className = 'hybrid-comment-card-category';
+      category.textContent = item.category.replaceAll('_', ' ');
+      const text = document.createElement('p');
+      text.className = 'hybrid-comment-card-text';
+      text.textContent = item.comment;
+      const actions = document.createElement('div');
+      actions.className = 'hybrid-comment-card-actions';
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'ghost-btn compact';
+      edit.textContent = 'Edit';
+      edit.dataset.editHybridComment = item.id;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'ghost-btn compact';
+      remove.textContent = 'Delete';
+      remove.dataset.deleteHybridComment = item.id;
+      actions.append(edit, remove);
+      card.append(category, text, actions);
+      hybridCommentGrid.append(card);
+    });
+  };
+
+  const loadHybridCommentPage = async () => {
+    if (!hybridCommentGrid) return;
+    hybridCommentGrid.replaceChildren();
+    const empty = document.createElement('p');
+    empty.className = 'muted-text';
+    empty.textContent = 'Loading comments…';
+    hybridCommentGrid.append(empty);
+    try {
+      const { data, error } = await supabase
+        .from('principal_comment_library')
+        .select('id, category, comment, display_order')
+        .eq('is_active', true)
+        .order('category')
+        .order('display_order');
+      if (error) throw error;
+      principalCommentLibrary = data || [];
+      renderHybridCommentGrid(principalCommentLibrary);
+    } catch (error) {
+      hybridCommentGrid.replaceChildren();
+      const message = document.createElement('p');
+      message.className = 'form-message';
+      message.textContent = error.message || 'Could not load comments.';
+      hybridCommentGrid.append(message);
+    }
+  };
+
   const assessmentComponentsForResult = (result) => {
     const resultSchemes = result.assessment_schemes;
     const resultScheme = Array.isArray(resultSchemes) ? resultSchemes[0] : resultSchemes;
@@ -2296,6 +2502,10 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelector('[data-result-print-head]').replaceChildren();
     document.querySelector('[data-result-print-body]').replaceChildren();
     document.querySelector('[data-result-print-foot]').replaceChildren();
+    principalCommentPanel.hidden = true;
+    principalCommentText.value = '';
+    setPrintResultText('principal-comment', '');
+    principalCommentRecord = null;
     setScreenNotice('[data-result-notice]', message);
   };
 
@@ -2445,6 +2655,15 @@ document.addEventListener('DOMContentLoaded', () => {
         streamClass,
         printableResults,
         printComponents
+      );
+      await loadPrincipalCommentControls(
+        studentId,
+        classId,
+        sessionId,
+        termId,
+        standing?.is_complete && standing.average_score !== null
+          ? Number(standing.average_score).toFixed(1)
+          : null
       );
       setScreenNotice('[data-result-notice]', streamClass && !selectedSubjects.length
         ? 'Assign this student a division and nine subjects in the register before processing their result.'
@@ -2745,6 +2964,233 @@ document.addEventListener('DOMContentLoaded', () => {
       if (select === resultClassSelect) copySessionOptions(resultSessionSelect);
       void loadResultScreen();
     });
+  });
+
+  principalCommentLibrarySelect.addEventListener('change', () => {
+    const selected = principalCommentLibrary.find((item) => item.id === principalCommentLibrarySelect.value);
+    if (selected) {
+      principalCommentText.value = selected.comment;
+      setPrintResultText('principal-comment', selected.comment);
+    }
+  });
+
+  principalCommentText.addEventListener('input', () => {
+    setPrintResultText('principal-comment', principalCommentText.value);
+  });
+
+  document.querySelector('[data-accept-principal-comment]').addEventListener('click', () => {
+    const suggested = suggestedPrincipalComment();
+    if (!suggested) {
+      principalCommentMessage.textContent = 'No comment is available for this performance category.';
+      return;
+    }
+    principalCommentLibrarySelect.value = suggested.id;
+    principalCommentText.value = suggested.comment;
+    setPrintResultText('principal-comment', suggested.comment);
+    principalCommentMessage.textContent = 'Suggested comment loaded.';
+  });
+
+  document.querySelector('[data-save-principal-comment]').addEventListener('click', async () => {
+    const comment = principalCommentText.value.trim();
+    if (!comment) {
+      principalCommentMessage.textContent = 'Enter or select a principal comment before saving.';
+      return;
+    }
+    if (!resultStudentSelect.value || !resultClassSelect.value
+      || !resultSessionSelect.value || !resultTermSelect.value) return;
+    const libraryCommentId = principalCommentLibrarySelect.value || null;
+    const selectedLibraryComment = principalCommentLibrary.find((item) => item.id === libraryCommentId);
+    const manuallyEdited = Boolean(
+      !selectedLibraryComment || selectedLibraryComment.comment !== comment
+    );
+    const button = document.querySelector('[data-save-principal-comment]');
+    button.disabled = true;
+    try {
+      const { error } = await supabase.rpc('save_student_principal_comment', {
+        p_student_id: resultStudentSelect.value,
+        p_class_id: resultClassSelect.value,
+        p_academic_session_id: resultSessionSelect.value,
+        p_term_id: resultTermSelect.value,
+        p_library_comment_id: libraryCommentId,
+        p_comment: comment,
+        p_manually_edited: manuallyEdited
+      });
+      if (error) throw error;
+      principalCommentRecord = {
+        library_comment_id: libraryCommentId,
+        comment,
+        manually_edited: manuallyEdited
+      };
+      setPrintResultText('principal-comment', comment);
+      principalCommentMessage.textContent = 'Approved comment saved for this student result.';
+      showToast('Principal comment saved.');
+    } catch (error) {
+      principalCommentMessage.textContent = error.message || 'Could not save the principal comment.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.querySelector('[data-toggle-comment-library]').addEventListener('click', () => {
+    principalCommentLibraryManager.hidden = !principalCommentLibraryManager.hidden;
+  });
+
+  document.querySelector('[data-save-principal-library]').addEventListener('click', async () => {
+    const comment = principalLibraryText.value.trim();
+    const category = principalLibraryCategory.value;
+    if (!comment) {
+      principalCommentMessage.textContent = 'Enter a comment for the comment library.';
+      return;
+    }
+    const button = document.querySelector('[data-save-principal-library]');
+    button.disabled = true;
+    try {
+      if (principalLibraryEditingId) {
+        const { error } = await supabase.rpc('update_principal_comment_library', {
+          p_comment_id: principalLibraryEditingId,
+          p_category: category,
+          p_comment: comment
+        });
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.rpc('add_principal_comment_library', {
+          p_category: category,
+          p_comment: comment
+        });
+        if (error) throw error;
+      }
+      principalLibraryEditingId = '';
+      principalLibraryText.value = '';
+      button.textContent = 'Add comment';
+      await loadPrincipalCommentControls(
+        resultStudentSelect.value,
+        resultClassSelect.value,
+        resultSessionSelect.value,
+        resultTermSelect.value,
+        principalCommentAverage
+      );
+      principalCommentMessage.textContent = 'Comment library updated.';
+    } catch (error) {
+      principalCommentMessage.textContent = error.message || 'Could not update the comment library.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  principalCommentLibraryList.addEventListener('click', async (event) => {
+    const editButton = event.target.closest('[data-edit-principal-library]');
+    const deleteButton = event.target.closest('[data-delete-principal-library]');
+    if (editButton) {
+      const item = principalCommentLibrary.find((entry) => entry.id === editButton.dataset.editPrincipalLibrary);
+      if (!item) return;
+      principalLibraryEditingId = item.id;
+      principalLibraryCategory.value = item.category;
+      principalLibraryText.value = item.comment;
+      document.querySelector('[data-save-principal-library]').textContent = 'Save comment';
+    }
+    if (deleteButton) {
+      deleteButton.disabled = true;
+      try {
+        const { error } = await supabase.rpc('delete_principal_comment_library', {
+          p_comment_id: deleteButton.dataset.deletePrincipalLibrary
+        });
+        if (error) throw error;
+        await loadPrincipalCommentControls(
+          resultStudentSelect.value,
+          resultClassSelect.value,
+          resultSessionSelect.value,
+          resultTermSelect.value,
+          principalCommentAverage
+        );
+        principalCommentMessage.textContent = 'Comment removed from the library.';
+      } catch (error) {
+        principalCommentMessage.textContent = error.message || 'Could not remove the library comment.';
+      }
+    }
+  });
+
+  hybridCommentFilter.addEventListener('change', () => {
+    renderHybridCommentGrid(principalCommentLibrary);
+  });
+
+  document.querySelector('[data-hybrid-comment-new]').addEventListener('click', () => {
+    hybridCommentEditingId = '';
+    hybridCommentForm.reset();
+    hybridCommentForm.hidden = false;
+    hybridCommentForm.querySelector('[data-hybrid-comment-save]').textContent = 'Save comment';
+    hybridCommentForm.querySelector('[data-hybrid-comment-form-message]').textContent = '';
+  });
+
+  document.querySelector('[data-hybrid-comment-cancel]').addEventListener('click', () => {
+    hybridCommentEditingId = '';
+    hybridCommentForm.reset();
+    hybridCommentForm.hidden = true;
+  });
+
+  hybridCommentForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const values = new FormData(hybridCommentForm);
+    const comment = String(values.get('comment') || '').trim();
+    const category = String(values.get('category') || '');
+    const message = hybridCommentForm.querySelector('[data-hybrid-comment-form-message]');
+    if (!comment) {
+      message.textContent = 'Enter a comment.';
+      return;
+    }
+    const button = hybridCommentForm.querySelector('[data-hybrid-comment-save]');
+    const isEditing = Boolean(hybridCommentEditingId);
+    button.disabled = true;
+    try {
+      const { error } = hybridCommentEditingId
+        ? await supabase.rpc('update_principal_comment_library', {
+          p_comment_id: hybridCommentEditingId,
+          p_category: category,
+          p_comment: comment
+        })
+        : await supabase.rpc('add_principal_comment_library', {
+          p_category: category,
+          p_comment: comment
+        });
+      if (error) throw error;
+      hybridCommentEditingId = '';
+      hybridCommentForm.reset();
+      hybridCommentForm.hidden = true;
+      await loadHybridCommentPage();
+      showToast(isEditing ? 'Comment updated.' : 'Comment added.');
+    } catch (error) {
+      message.textContent = error.message || 'Could not save the comment.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  hybridCommentGrid.addEventListener('click', async (event) => {
+    const editButton = event.target.closest('[data-edit-hybrid-comment]');
+    const deleteButton = event.target.closest('[data-delete-hybrid-comment]');
+    if (editButton) {
+      const item = principalCommentLibrary.find((entry) => entry.id === editButton.dataset.editHybridComment);
+      if (!item) return;
+      hybridCommentEditingId = item.id;
+      hybridCommentForm.hidden = false;
+      hybridCommentForm.elements.category.value = item.category;
+      hybridCommentForm.elements.comment.value = item.comment;
+      hybridCommentForm.querySelector('[data-hybrid-comment-save]').textContent = 'Save changes';
+      hybridCommentForm.querySelector('[data-hybrid-comment-form-message]').textContent = '';
+    }
+    if (deleteButton) {
+      if (!window.confirm('Delete this comment from the library?')) return;
+      deleteButton.disabled = true;
+      try {
+        const { error } = await supabase.rpc('delete_principal_comment_library', {
+          p_comment_id: deleteButton.dataset.deleteHybridComment
+        });
+        if (error) throw error;
+        await loadHybridCommentPage();
+        showToast('Comment deleted.');
+      } catch (error) {
+        showToast(error.message || 'Could not delete the comment.');
+      }
+    }
   });
 
   document.querySelector('[data-export-master]').addEventListener('click', () => {
