@@ -1468,7 +1468,7 @@ document.addEventListener('DOMContentLoaded', () => {
       currentScoreComponents = currentScoreOffering.currentScheme.assessment_components
         .sort((a, b) => a.display_order - b.display_order);
       const streamClass = isSeniorStreamClass(classId);
-      const [enrollmentResult, resultsResult, gradingResult, selectedSubjectsResult] = await Promise.all([
+      const [enrollmentResult, resultsResult, gradingResult, scoreRosterResult] = await Promise.all([
         supabase.from('class_enrollments')
           .select('student_id, left_on, division, students (id, first_name, last_name, other_names, is_active)')
           .eq('class_id', classId)
@@ -1482,20 +1482,21 @@ document.addEventListener('DOMContentLoaded', () => {
           .select('grade, minimum_score, maximum_score, grading_scales!inner (is_active)')
           .eq('grading_scales.is_active', true),
         streamClass
-          ? supabase.from('student_subject_selections')
-            .select('student_id')
-            .eq('class_id', classId)
-            .eq('academic_session_id', sessionId)
-            .eq('class_subject_offering_id', currentScoreOffering.id)
+          ? supabase.rpc('get_senior_secondary_score_roster', {
+            p_class_id: classId,
+            p_academic_session_id: sessionId,
+            p_term_id: scoreTermSelect.value,
+            p_class_subject_offering_id: currentScoreOffering.id
+          })
           : Promise.resolve({ data: [], error: null })
       ]);
       if (requestId !== scoreRequestId) return;
       const failed = enrollmentResult.error || resultsResult.error || gradingResult.error
-        || selectedSubjectsResult.error;
+        || scoreRosterResult.error;
       if (failed) throw failed;
       const gradingBands = (gradingResult.data || []).sort((a, b) =>
         Number(a.minimum_score) - Number(b.minimum_score));
-      const subjectStudents = new Set((selectedSubjectsResult.data || []).map((item) => item.student_id));
+      const subjectStudents = new Set((scoreRosterResult.data || []).map((item) => item.student_id));
       const enrollments = await hydrateEnrollmentStudents(enrollmentResult.data || []);
       const scoreEnrollments = streamClass
         ? enrollments.filter((enrollment) => subjectStudents.has(enrollment.student_id))
