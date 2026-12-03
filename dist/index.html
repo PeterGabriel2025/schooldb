@@ -6,9 +6,9 @@
     <title>EduResults School Portal</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="/assets/index-IWtvbtBO.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-CnGUc-7r.css">
+    <link href="https://fonts.googleapis.com/css2?family=Alkatra:wght@400..700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="/assets/index-Dg14rxY3.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-PlMF-qpA.css">
   </head>
   <body class="auth-required">
     <div class="splash-screen" data-splash-screen role="status" aria-label="Loading Turning Point Results">
@@ -82,6 +82,10 @@
           <button class="nav-item" data-page="reports">
             <span>📈</span>
             <span>Reports</span>
+          </button>
+          <button class="nav-item" data-page="hybrid-comments" data-admin-only hidden>
+            <span>💬</span>
+            <span>Hybrid Comments</span>
           </button>
           <span class="nav-section-label" data-admin-only hidden>Administration</span>
           <button class="nav-item" data-page="permissions" data-admin-only hidden>
@@ -332,7 +336,7 @@
         </dialog>
 
         <section class="page-view" data-view="master" hidden>
-          <div class="page-heading"><div><h2>Term Master Sheet</h2><p data-master-context>Select a class, session, and term.</p></div><div class="toolbar-controls"><button class="ghost-btn" data-print>Print master sheet</button><button class="btn-primary compact" type="button" data-export-master>Export CSV</button></div></div>
+          <div class="page-heading"><div><h2>Term Master Sheet</h2><p data-master-context>Select a class, session, and term.</p></div><div class="toolbar-controls"><button class="ghost-btn" data-print="master">Print master sheet</button><button class="btn-primary compact" type="button" data-export-master>Export CSV</button></div></div>
           <div class="demo-notice" data-master-notice hidden></div>
           <div class="panel">
             <div class="filter-grid compact-filters"><label>Class<select id="master-class-select"></select></label><label>Session<select id="master-session-select"></select></label><label>Term<select id="master-term-select"></select></label></div>
@@ -343,12 +347,193 @@
         </section>
 
         <section class="page-view" data-view="results" hidden>
-          <div class="page-heading"><div><h2>Student Result</h2><p>View a student's term performance and subject breakdown.</p></div><button class="ghost-btn" data-print>Print result</button></div>
+          <div class="page-heading"><div><h2>Student Result</h2><p>View a student's term performance and subject breakdown.</p></div></div>
           <div class="demo-notice" data-result-notice hidden></div>
           <div class="filter-grid compact-filters"><label>Class<select id="result-class-select"></select></label><label>Session<select id="result-session-select"></select></label><label>Term<select id="result-term-select"></select></label><label>Student<select id="result-student-select"></select></label></div>
           <div class="panel result-profile"><div class="profile-avatar" data-result-avatar>?</div><div class="profile-info"><h3 data-result-name>Select a student</h3><p data-result-admission>Select a class and student to view a result.</p><span class="badge muted" data-result-status>No result selected</span></div></div>
+          <section class="panel principal-comment-panel" data-principal-comment-panel hidden>
+            <div class="panel-header">
+              <div>
+                <h3>Principal's comment</h3>
+                <p class="muted-text">Generate, select, edit, or approve a comment for this student's report card.</p>
+              </div>
+              <button class="ghost-btn compact" type="button" data-toggle-comment-library>Manage comment library</button>
+            </div>
+            <div class="principal-comment-controls">
+              <label>Suggested library comment
+                <select data-principal-comment-library><option value="">Select a comment</option></select>
+              </label>
+              <label class="principal-comment-editor">Comment
+                <textarea rows="3" maxlength="300" data-principal-comment-text placeholder="The approved comment will appear on the report card."></textarea>
+              </label>
+            </div>
+            <div class="principal-comment-actions">
+              <span class="form-message" data-principal-comment-message aria-live="polite"></span>
+              <div>
+                <button class="ghost-btn compact" type="button" data-accept-principal-comment>Accept suggestion</button>
+                <button class="btn-primary compact" type="button" data-save-principal-comment>Save approved comment</button>
+              </div>
+            </div>
+            <div class="principal-comment-library" data-principal-comment-library-manager hidden>
+              <div class="principal-comment-library-form">
+                <label>Performance category
+                  <select data-principal-library-category>
+                    <option value="outstanding">Outstanding (80–100)</option>
+                    <option value="excellent">Excellent (70–79)</option>
+                    <option value="good">Good (60–69)</option>
+                    <option value="fair">Fair (50–59)</option>
+                    <option value="needs_improvement">Needs improvement (0–49)</option>
+                  </select>
+                </label>
+                <label>Library comment
+                  <textarea rows="2" maxlength="300" data-principal-library-text></textarea>
+                </label>
+                <button class="btn-primary compact" type="button" data-save-principal-library>Add comment</button>
+              </div>
+              <div class="principal-comment-library-list" data-principal-comment-library-list></div>
+            </div>
+          </section>
+          <section class="panel principal-comment-panel teacher-comment-panel" data-teacher-comment-panel hidden>
+            <div class="panel-header">
+              <div>
+                <h3>Class teacher's comment</h3>
+                <p class="muted-text">A personalized draft based on this student's results. Edit it to add your own knowledge of the student.</p>
+              </div>
+            </div>
+            <div class="principal-comment-controls teacher-comment-controls">
+              <label>Teacher's remark
+                <textarea rows="3" maxlength="300" data-teacher-comment-text placeholder="The class teacher's remark will appear on the report card."></textarea>
+              </label>
+            </div>
+            <div class="principal-comment-actions">
+              <span class="form-message" data-teacher-comment-message aria-live="polite"></span>
+              <div>
+                <button class="ghost-btn compact" type="button" data-generate-teacher-comment>Generate another suggestion</button>
+                <button class="btn-primary compact" type="button" data-save-teacher-comment>Save teacher's remark</button>
+              </div>
+            </div>
+          </section>
           <div class="overview-grid three result-metrics"><article class="metric-card"><div><label>Grand total</label><strong data-result-total>—</strong></div></article><article class="metric-card"><div><label>Average score</label><strong data-result-average>—</strong></div></article><article class="metric-card"><div><label>Class position</label><strong data-result-position>—</strong></div></article></div>
           <div class="panel"><div class="panel-header"><h3>Subject performance</h3><span class="muted-text" data-result-context></span></div><div class="table-wrap"><table class="data-table"><thead data-result-head></thead><tbody data-result-body></tbody></table></div></div>
+          <section class="panel result-preview-panel" aria-labelledby="result-preview-title">
+            <div class="panel-header result-preview-toolbar">
+              <div>
+                <h3 id="result-preview-title">Report card preview</h3>
+                <p class="muted-text">Preview the report card before printing.</p>
+              </div>
+              <button class="btn-primary compact" type="button" data-print="result">Print result</button>
+            </div>
+            <div class="result-preview-viewport" data-result-preview-viewport>
+          <article class="result-print-sheet" data-result-print-sheet>
+            <header class="result-print-header">
+              <div class="result-print-logo"><img src="/assets/school-crest-mobile-B-dHmRu1.png" alt="" /></div>
+              <div class="result-print-school-heading">
+                <h1>TURNING POINT INT'L SCHOOL</h1>
+                <h3>UMUODE VILLAGE OSISIOMA NGWA L.G.A.</h3>
+                <h4 data-print-result-school-level>ASSESSMENT RECORD</h4>
+                <h2>CUMULATIVE REPORT</h2>
+              </div>
+            </header>
+            <section class="result-print-details" aria-label="Student information">
+              <div class="result-print-detail-row result-print-name-row">
+                <div class="result-print-field result-print-field-full result-print-name-field"><label>NAME OF STUDENT:</label><span data-print-result-name></span></div>
+              </div>
+              <div class="result-print-detail-row">
+                <div class="result-print-field"><label>CLASS:</label><span data-print-result-class></span><label>NO. IN CLASS:</label><span data-print-result-class-size></span></div>
+                <div class="result-print-field"><label>SEX:</label><span data-print-result-sex></span><label>POSITION:</label><span data-print-result-position></span></div>
+              </div>
+              <div class="result-print-detail-row result-print-term-row">
+                <div class="result-print-field"><label>TERM:</label><span data-print-result-term></span><label>NEXT TERM BEGINS:</label><span class="result-print-blank">4TH JANUARY 2027</span></div>
+                <div class="result-print-field"><label>STUDENT'S NO:</label><span data-print-result-admission></span></div>
+              </div>
+              <div class="result-print-detail-row">
+                <div class="result-print-field"><label>NO. OF TIMES SCHOOL OPENED:</label><span class="result-print-blank">98</span></div>
+                <div class="result-print-field"><label>NO. OF TIMES PRESENT:</label><span class="result-print-blank"></span></div>
+              </div>
+              <div class="result-print-detail-row">
+                <div class="result-print-field"><label>DATE:</label><span data-print-result-date></span><label>AVERAGE:</label><span data-print-result-average></span></div>
+                <div class="result-print-field"><label>CLASS AVERAGE:</label><span data-print-result-class-average></span></div>
+              </div>
+            </section>
+            <section class="result-print-report">
+              <div class="result-print-academic">
+                <div class="result-print-section-heading">ACADEMIC PROGRESS REPORT SUMMARIES AND TESTS</div>
+                <table class="result-print-academic-table" data-result-print-table>
+                  <thead data-result-print-head></thead>
+                  <tbody data-result-print-body></tbody>
+                  <tfoot data-result-print-foot></tfoot>
+                </table>
+                <div class="result-print-academic-bottom">
+                  <div class="result-print-decision"><span>DECISION:</span><span>PASS ☐</span><span>FAILS ☐</span></div>
+                  <section class="result-print-comments" aria-label="Remarks">
+                    <div>CLASS TEACHER'S REMARKS<span data-print-result-class-teacher-remark></span></div>
+                    <div>
+                      <span>PRINCIPAL'S COMMENTS</span>
+                      <span data-print-result-principal-comment></span>
+                    </div>
+                  </section>
+                </div>
+              </div>
+              <div class="result-print-domain">
+                <div class="result-print-section-heading">AFFECTIVE DOMAIN<br>(VALUES, ATTITUDES, INTERESTS, CHARACTER)</div>
+                <table class="result-print-domain-table">
+                  <tbody>
+                    <tr><th class="result-print-domain-title">BEHAVIOURS</th><th class="result-print-domain-title" colspan="5">GRADINGS</th></tr>
+                    <tr><th class="result-print-behaviour"></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr>
+                    <tr><td class="result-print-behaviour">AESTHETIC APPRECIATION</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">ATTENDANCE AT CLASS</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Creativity</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Honesty</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Initiative</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Leadership Role</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Neatness</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Obedience</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Politeness</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Punctuality</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Self-Control</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Sense of Responsibility</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Sociability</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Organizational Ability</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Perseverance</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Spirit of Co-operation</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><th class="result-print-domain-title" colspan="6">PSYCHOMOTOR DOMAIN<br>(MANUAL AND PHYSICAL SKILLS)</th></tr>
+                    <tr><th class="result-print-behaviour">ACTIVITIES</th><th colspan="5">GRADINGS</th></tr>
+                    <tr><th class="result-print-behaviour"></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr>
+                    <tr><td class="result-print-behaviour">Games</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Sports</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Handling of Tools</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Handwriting</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Communication Skills</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Painting &amp; Drawing</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Musical Skills</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="result-print-behaviour">Crafts</td><td></td><td></td><td></td><td></td><td></td></tr>
+                  </tbody>
+                </table>
+                <div class="result-print-rating-key">
+                  <h4>KEY TO RATINGS</h4>
+                  <strong>AFFECTIVE &amp; PSYCHOMOTOR DOMAINS</strong>
+                  <div><span>A</span><span>= Excellent</span><span>80% and Above</span></div>
+                  <div><span>B</span><span>= Very Good</span><span>60 - 79%</span></div>
+                  <div><span>C</span><span>= Good</span><span>50 - 59%</span></div>
+                  <div><span>D</span><span>= Fair</span><span>40 - 49%</span></div>
+                  <div><span>E</span><span>= Fail</span><span>Below 40%</span></div>
+                </div>
+              </div>
+            </section>
+            <section class="result-print-bottom">
+              <div class="result-print-grade-interpretation">
+                <h4>INTERPRETATION OF GRADES (COGNITIVE DOMAIN)</h4>
+                <div><span>FAIL = 0 - 49</span><span>MERIT = 60 - 79</span></div>
+                <div><span>PASS = 50 - 59</span><span>DISTINCTION = 80 &amp; ABOVE</span></div>
+              </div>
+              <div class="result-print-principal-signature">
+                <img class="result-print-principal-stamp" src="/assets/principal-signature-stamp-DlUU_HGT.png" alt="Principal's signature and date stamp" />
+                <strong>PRINCIPAL'S SIGNATURE AND DATE</strong>
+              </div>
+            </section>
+          </article>
+            </div>
+          </section>
         </section>
 
         <section class="page-view" data-view="reports" hidden>
@@ -362,6 +547,53 @@
             <article class="panel report-card"><span class="report-icon purple">◷</span><h3>Activity & audit log</h3><p>Review recent account, score and approval activity.</p><button class="btn-small" data-go="master">View activity</button></article>
           </div>
           <div class="panel report-filter"><div class="panel-header"><h3>Prepare a report</h3></div><div class="filter-grid"><label>Report type<select><option>Class term master sheet</option><option>Individual student result</option><option>Missing scores</option><option>Submission status</option></select></label><label>Class<select><option>Pre-nursery</option><option>Nursery 1</option><option>Nursery 2</option><option>Nursery 3</option><option>Basic 1</option><option>Basic 2</option><option>Basic 3</option><option>Basic 4</option><option>Basic 5</option><option>Basic 6</option><option>JSS 1</option><option>JSS 2</option><option>JSS 3</option><option>SSS 1</option><option>SSS 2</option><option>SSS 3</option></select></label><label>Academic session<select><option>2026/2027</option><option>2025/2026</option></select></label><label>Term<select><option>First Term</option><option>Second Term</option><option>Third Term</option></select></label></div><button class="btn-primary compact" data-go="master">Preview report</button></div>
+        </section>
+
+        <section class="page-view" data-view="hybrid-comments" data-admin-only hidden>
+          <div class="page-heading">
+            <div><h2>Hybrid Comments</h2><p>Manage predefined principal comments for report cards.</p></div>
+            <button class="btn-primary compact" type="button" data-hybrid-comment-new>+ Add comment</button>
+          </div>
+          <div class="panel hybrid-comment-manager">
+            <form class="hybrid-comment-form" data-hybrid-comment-form hidden>
+              <div class="filter-grid">
+                <label>Performance category
+                  <select name="category" required>
+                    <option value="outstanding">Outstanding (80–100)</option>
+                    <option value="excellent">Excellent (70–79)</option>
+                    <option value="good">Good (60–69)</option>
+                    <option value="fair">Fair (50–59)</option>
+                    <option value="needs_improvement">Needs improvement (0–49)</option>
+                  </select>
+                </label>
+                <label>Comment
+                  <textarea name="comment" rows="3" maxlength="300" required placeholder="Enter the principal comment"></textarea>
+                </label>
+              </div>
+              <div class="hybrid-comment-form-actions">
+                <span class="form-message" data-hybrid-comment-form-message aria-live="polite"></span>
+                <div>
+                  <button class="ghost-btn" type="button" data-hybrid-comment-cancel>Cancel</button>
+                  <button class="btn-primary compact" type="submit" data-hybrid-comment-save>Save comment</button>
+                </div>
+              </div>
+            </form>
+            <div class="hybrid-comment-toolbar">
+              <label>Category
+                <select data-hybrid-comment-filter>
+                  <option value="">All categories</option>
+                  <option value="outstanding">Outstanding</option>
+                  <option value="excellent">Excellent</option>
+                  <option value="good">Good</option>
+                  <option value="fair">Fair</option>
+                  <option value="needs_improvement">Needs improvement</option>
+                </select>
+              </label>
+            </div>
+            <div class="hybrid-comment-grid" data-hybrid-comment-grid>
+              <p class="muted-text">Loading comments…</p>
+            </div>
+          </div>
         </section>
 
         <section class="page-view" data-view="permissions" hidden>
@@ -418,6 +650,8 @@
               <button class="btn-primary compact" type="submit">Add subject to all classes in level</button>
               <p class="form-message" data-subject-offering-message role="status" aria-live="polite"></p>
             </form>
+            <label class="subject-offering-search">Search offerings<input type="search" data-subject-offering-search placeholder="Search subject, class, or session" autocomplete="off"></label>
+            <p class="muted-text subject-search-empty" data-subject-search-empty hidden>No offerings match your search.</p>
             <div class="table-wrap"><table class="data-table subjects-table"><thead><tr><th>Subject</th><th>Class</th><th>Session</th><th>Status</th><th data-admin-only hidden>Admin actions</th></tr></thead><tbody data-subjects-body></tbody></table></div>
           </div>
           <div class="panel management-panel" id="classes-panel" hidden><div class="panel-header"><h3>School classes</h3><span class="muted-text">Edit, archive, or restore classes</span></div><div class="class-cards" data-management-class-list></div></div>
