@@ -180,6 +180,21 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${position}${suffix}`;
   };
 
+  const subjectDisplayPriority = (name) => {
+    const normalized = String(name ?? '').trim().toLocaleLowerCase();
+    if (/^english(?:\b|$)/.test(normalized)) return 0;
+    if (/^(?:(?:general|basic|core)\s+)?(?:mathematics|maths?)(?:\b|$)/.test(normalized)) return 1;
+    return 2;
+  };
+
+  const sortSubjectEntries = (entries, getName, alphabetizeRemaining = false) =>
+    [...entries].sort((left, right) => {
+      const leftName = String(getName(left) ?? '');
+      const rightName = String(getName(right) ?? '');
+      const priorityDifference = subjectDisplayPriority(leftName) - subjectDisplayPriority(rightName);
+      return priorityDifference || (alphabetizeRemaining ? leftName.localeCompare(rightName) : 0);
+    });
+
   const filterSubjectOfferingRows = () => {
     const query = subjectOfferingSearch?.value.trim().toLocaleLowerCase() || '';
     const rows = [...document.querySelectorAll('[data-subjects-body] tr')];
@@ -1767,6 +1782,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const renderMasterSheet = (standings, offerings, calculationsByStudentSubject, selectedSubjectsByStudent, stage, className) => {
     const statisticBar = document.querySelector('[data-master-statistics]');
     const streamClass = /^SSS\s*[23](?:\D.*)?$/i.test(className || '');
+    const orderedOfferings = sortSubjectEntries(offerings, (offering) => offering.subjects?.name);
     masterTablesContainer.replaceChildren();
 
     const makeTable = (division = '') => {
@@ -1804,11 +1820,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const { head, body } = makeTable();
       head.append(makeHeader([
         '#', 'Student',
-        ...offerings.map((offering) => offering.subjects?.name || 'Subject'),
+        ...orderedOfferings.map((offering) => offering.subjects?.name || 'Subject'),
         'Grand total', 'Average', 'Position', 'Status'
       ]));
       if (!standings.length) {
-        clearTable(body, 'No students or results are available for this class, session, and term.', offerings.length + 6);
+        clearTable(body, 'No students or results are available for this class, session, and term.', orderedOfferings.length + 6);
       } else {
         standings.forEach((standing, index) => {
           const studentSubjectResults = calculationsByStudentSubject.get(standing.student_id) || new Map();
@@ -1816,7 +1832,7 @@ document.addEventListener('DOMContentLoaded', () => {
             String(index + 1),
             standing.student_name || standing.admission_number || 'Student'
           ];
-          offerings.forEach((offering) => {
+          orderedOfferings.forEach((offering) => {
             const calculation = studentSubjectResults.get(offering.id);
             const componentCount = Object.keys(calculation?.component_scores || {}).length;
             const subjectAverage = ['primary', 'nursery'].includes(stage) && componentCount
@@ -1840,9 +1856,9 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       ['arts', 'science'].forEach((division) => {
         const { head, body } = makeTable(division);
-        const streamSubjects = offerings.filter((offering) =>
+        const streamSubjects = orderedOfferings.filter((offering) =>
           offering.senior_secondary_group === division);
-        const generalSubjects = offerings.filter((offering) =>
+        const generalSubjects = orderedOfferings.filter((offering) =>
           offering.senior_secondary_group === 'core');
         const generalColumns = [
           ...generalSubjects,
@@ -1875,7 +1891,7 @@ document.addEventListener('DOMContentLoaded', () => {
         group.forEach((standing, index) => {
           const studentSubjectResults = calculationsByStudentSubject.get(standing.student_id) || new Map();
           const selectedIds = selectedSubjectsByStudent.get(standing.student_id) || new Set();
-          const optionalSubjects = offerings.filter((offering) =>
+          const optionalSubjects = orderedOfferings.filter((offering) =>
             offering.senior_secondary_group === 'optional' && selectedIds.has(offering.id));
           const values = [String(index + 1), standing.student_name || standing.admission_number || 'Student'];
           [...generalColumns, ...streamColumns].forEach((offering) => {
@@ -2867,30 +2883,24 @@ document.addEventListener('DOMContentLoaded', () => {
     body.replaceChildren();
     const calculationByOffering = new Map(calculations.map(({ result, calculation }) =>
       [result.class_subject_offering_id, { result, calculation }]));
+    const selectedResultEntries = sortSubjectEntries(
+      selectedSubjects,
+      (selection) => selection.class_subject_offerings?.subjects?.name,
+      true
+    ).map((selection) => calculationByOffering.get(selection.class_subject_offering_id) || ({
+      result: {
+        class_subject_offerings: selection.class_subject_offerings,
+        status: 'not_started'
+      },
+      calculation: null
+    }));
+    const resultSubjectName = (entry) => entry.result.class_subject_offerings?.subjects?.name;
     const displayResults = streamClass && selectedSubjects.length
-      ? [...selectedSubjects]
-        .sort((left, right) => (left.class_subject_offerings?.subjects?.name || '')
-          .localeCompare(right.class_subject_offerings?.subjects?.name || ''))
-        .map((selection) => calculationByOffering.get(selection.class_subject_offering_id) || ({
-          result: {
-            class_subject_offerings: selection.class_subject_offerings,
-            status: 'not_started'
-          },
-          calculation: null
-        }))
-      : results;
+      ? selectedResultEntries
+      : sortSubjectEntries(results, resultSubjectName);
     const printableResults = selectedSubjects.length
-      ? [...selectedSubjects]
-        .sort((left, right) => (left.class_subject_offerings?.subjects?.name || '')
-          .localeCompare(right.class_subject_offerings?.subjects?.name || ''))
-        .map((selection) => calculationByOffering.get(selection.class_subject_offering_id) || ({
-          result: {
-            class_subject_offerings: selection.class_subject_offerings,
-            status: 'not_started'
-          },
-          calculation: null
-        }))
-      : results;
+      ? selectedResultEntries
+      : sortSubjectEntries(results, resultSubjectName);
     const { components: printComponents } = renderPrintableResultTable(printableResults);
     displayResults.forEach(({ result, calculation }) => {
       const row = document.createElement('tr');

@@ -2392,7 +2392,7 @@ input, select {
     padding: 5mm 5mm 1.5rem;
     flex-direction: column;
     overflow: hidden;
-    transform: scale(.9395, .9572) !important;
+    transform: scale(.879, .9145) !important;
     transform-origin: center center;
     color: #111;
     background: #fff;
