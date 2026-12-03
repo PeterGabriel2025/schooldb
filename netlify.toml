@@ -1,0 +1,11 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # The Supabase project URL and anon (publishable) key are designed to be public:
+  # Vite inlines VITE_* variables into the browser bundle, and access is enforced
+  # by Supabase Row Level Security. Tell Netlify's secrets scanner these two are
+  # expected in the build output so it doesn't fail the deploy.
+  # Never expose the service_role key this way.
+  SECRETS_SCAN_OMIT_KEYS = "VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY"
