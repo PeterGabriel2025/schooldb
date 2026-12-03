@@ -169,6 +169,17 @@ document.addEventListener('DOMContentLoaded', () => {
   let masterRequestId = 0;
   let resultRequestId = 0;
 
+  const formatOrdinalPosition = (value) => {
+    if (value === null || value === undefined || value === '') return '—';
+    const position = Number(value);
+    if (!Number.isInteger(position) || position < 1) return '—';
+    const lastTwoDigits = position % 100;
+    const suffix = lastTwoDigits >= 11 && lastTwoDigits <= 13
+      ? 'th'
+      : ({ 1: 'st', 2: 'nd', 3: 'rd' }[position % 10] || 'th');
+    return `${position}${suffix}`;
+  };
+
   const filterSubjectOfferingRows = () => {
     const query = subjectOfferingSearch?.value.trim().toLocaleLowerCase() || '';
     const rows = [...document.querySelectorAll('[data-subjects-body] tr')];
@@ -1818,7 +1829,7 @@ document.addEventListener('DOMContentLoaded', () => {
           row.push(
             standing.grand_total ?? '—',
             standing.average_score === null ? '—' : Number(standing.average_score).toFixed(1),
-            standing.position ?? '—',
+            formatOrdinalPosition(standing.position),
             standing.is_complete ? 'Complete' : 'Incomplete'
           );
           const tableRow = document.createElement('tr');
@@ -1881,7 +1892,7 @@ document.addEventListener('DOMContentLoaded', () => {
           values.push(
             standing.grand_total ?? '—',
             standing.average_score === null ? '—' : Number(standing.average_score).toFixed(1),
-            standing.position ?? '—',
+            formatOrdinalPosition(standing.position),
             standing.is_complete ? 'Complete' : 'Incomplete'
           );
           const row = document.createElement('tr');
@@ -2189,8 +2200,9 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const setResultMetric = (field, value) => {
-    document.querySelector(`[data-result-${field}]`).textContent = value;
-    if (field === 'average' || field === 'position') setPrintResultText(field, value);
+    const displayValue = field === 'position' ? formatOrdinalPosition(value) : value;
+    document.querySelector(`[data-result-${field}]`).textContent = displayValue;
+    if (field === 'average' || field === 'position') setPrintResultText(field, displayValue);
   };
 
   const principalCommentCategoryForAverage = (average) => {
@@ -2927,7 +2939,7 @@ document.addEventListener('DOMContentLoaded', () => {
         standing?.is_complete && standing.average_score !== null
           ? Number(standing.average_score).toFixed(1)
           : '—');
-      setResultMetric('position', standing?.position ? String(standing.position) : '—');
+      setResultMetric('position', standing?.position ?? '—');
       updatePrintableResultSummary(
         standing,
         standings || [],
