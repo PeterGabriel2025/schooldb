@@ -84,6 +84,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const resultSessionSelect = document.querySelector('#result-session-select');
   const resultTermSelect = document.querySelector('#result-term-select');
   const resultStudentSelect = document.querySelector('#result-student-select');
+  const teacherCommentPanel = document.querySelector('[data-teacher-comment-panel]');
+  const teacherCommentText = document.querySelector('[data-teacher-comment-text]');
+  const teacherCommentMessage = document.querySelector('[data-teacher-comment-message]');
   const principalCommentPanel = document.querySelector('[data-principal-comment-panel]');
   const principalCommentLibrarySelect = document.querySelector('[data-principal-comment-library]');
   const principalCommentText = document.querySelector('[data-principal-comment-text]');
@@ -135,9 +138,14 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentSessions = [];
   let currentTeacherClassIds = new Set();
   let currentTeacherClassSessions = new Set();
+  let currentTeacherClassTerms = new Set();
   let principalCommentLibrary = [];
   let principalCommentRecord = null;
   let principalCommentAverage = null;
+  let teacherCommentRecord = null;
+  let teacherCommentSuggestedText = '';
+  let teacherCommentSuggestionFactory = () => '';
+  let teacherCommentSuggestionNumber = 0;
   let principalLibraryEditingId = '';
   let hybridCommentEditingId = '';
   let currentTeacherClassSessionMap = new Map();
@@ -2130,7 +2138,8 @@ document.addEventListener('DOMContentLoaded', () => {
         classId,
         sessionId,
         termId,
-        selectedSubjects
+        selectedSubjects,
+        requestId
       );
     } catch (error) {
       if (requestId !== resultRequestId) return;
@@ -2253,6 +2262,193 @@ document.addEventListener('DOMContentLoaded', () => {
     renderPrincipalCommentLibraryList();
   };
 
+  const createTeacherCommentSuggestion = (
+    fullName,
+    printableResults,
+    contextKey,
+    average,
+    excludedComments,
+    variation = 0
+  ) => {
+    const subjects = printableResults
+      .filter(({ calculation }) => calculation?.is_complete
+        && Number.isFinite(Number(calculation.subject_total))
+        && Number.isFinite(Number(calculation.maximum_total))
+        && Number(calculation.maximum_total) > 0)
+      .map(({ result, calculation }) => ({
+        name: result.class_subject_offerings?.subjects?.name || 'this subject',
+        percentage: Number(calculation.subject_total) / Number(calculation.maximum_total) * 100
+      }))
+      .sort((left, right) => right.percentage - left.percentage
+        || left.name.localeCompare(right.name));
+    const strongest = subjects[0];
+    const needsPractice = subjects.length > 1 ? subjects[subjects.length - 1] : null;
+    const name = fullName.trim().split(/\s+/)[0] || 'Student';
+    const openings = strongest
+      ? [
+        `${name}, ${strongest.name} is your strength.`,
+        `You did well in ${strongest.name}, ${name}.`,
+        `${name}, your best work was in ${strongest.name}.`,
+        `${strongest.name} stands out, ${name}.`,
+        `Well done in ${strongest.name}, ${name}.`
+      ]
+      : [
+        `${name}, use this result to plan your next steps.`,
+        `${name}, steady effort can strengthen your results.`,
+        `Let's make a focused plan, ${name}.`,
+        `${name}, consistency will help you improve.`,
+        `${name}, keep building your confidence.`
+      ];
+    const averageValue = Number(average);
+    const nextSteps = needsPractice
+      ? Number.isFinite(averageValue) && averageValue >= 80
+        ? [
+          `Keep challenging yourself; review ${needsPractice.name}.`,
+          `Keep aiming high and revise ${needsPractice.name}.`,
+          `Sustain this effort; practise ${needsPractice.name}.`,
+          `Build on this success and review ${needsPractice.name}.`,
+          `Keep up the great work; strengthen ${needsPractice.name}.`
+        ]
+        : Number.isFinite(averageValue) && averageValue >= 60
+          ? [
+            `Practise ${needsPractice.name} regularly.`,
+            `Give ${needsPractice.name} extra revision.`,
+            `Focus on ${needsPractice.name} next term.`,
+            `Ask for help in ${needsPractice.name}.`,
+            `Regular practice will strengthen ${needsPractice.name}.`
+          ]
+          : [
+            `Practise ${needsPractice.name} and seek help early.`,
+            `Review ${needsPractice.name} often and ask for support.`,
+            `Set weekly goals for ${needsPractice.name}.`,
+            `Seek help with ${needsPractice.name} and keep practising.`,
+            `Regular practice will build confidence in ${needsPractice.name}.`
+          ]
+      : Number.isFinite(averageValue) && averageValue >= 80
+        ? [
+          'Keep challenging yourself next term.',
+          'Continue aiming high.',
+          'Sustain this excellent effort.',
+          'Keep setting ambitious goals.',
+          'Build on this strong result.'
+        ]
+        : Number.isFinite(averageValue) && averageValue >= 60
+          ? [
+            'Keep a steady study routine.',
+            'Revise regularly to improve.',
+            'Stay focused on your goals.',
+            'Ask questions when unsure.',
+            'Keep working consistently.'
+          ]
+          : [
+            'Practise regularly and seek help early.',
+            'Set weekly goals and ask for support.',
+            'Keep practising and ask when unsure.',
+            'A steady routine will build confidence.',
+            'Seek help early and keep trying.'
+          ];
+    let seed = 0;
+    for (const character of contextKey) seed = (seed * 31 + character.charCodeAt(0)) >>> 0;
+    const excluded = new Set(excludedComments.map((comment) => comment.trim().toLocaleLowerCase()));
+    const maxTeacherCommentLength = 110;
+    const combinationCount = openings.length * nextSteps.length;
+    const firstCandidate = (seed + variation * 17) % combinationCount;
+    for (let offset = 0; offset < combinationCount; offset += 1) {
+      const candidateIndex = (firstCandidate + offset) % combinationCount;
+      const opening = openings[candidateIndex % openings.length];
+      const nextStep = nextSteps[Math.floor(candidateIndex / openings.length) % nextSteps.length];
+      const comment = `${opening} ${nextStep}`;
+      if (comment.length <= maxTeacherCommentLength
+        && !excluded.has(comment.toLocaleLowerCase())) return comment;
+    }
+    const fallbackOpenings = [
+      `${name}, keep building on your progress.`,
+      `${name}, steady effort will help you improve.`,
+      `${name}, your effort is making a difference.`,
+      `${name}, keep working toward your goals.`,
+      `Well done this term, ${name}.`
+    ];
+    const fallbackNextSteps = [
+      'Practise regularly and ask for help.',
+      'Keep a steady study routine.',
+      'Stay focused and keep trying.',
+      'Set a goal and work toward it.',
+      'Keep building your confidence.'
+    ];
+    const fallbackCount = fallbackOpenings.length * fallbackNextSteps.length;
+    for (let offset = 0; offset < fallbackCount; offset += 1) {
+      const candidateIndex = (seed + offset) % fallbackCount;
+      const opening = fallbackOpenings[candidateIndex % fallbackOpenings.length];
+      const nextStep = fallbackNextSteps[Math.floor(candidateIndex / fallbackOpenings.length)];
+      const comment = `${opening} ${nextStep}`;
+      if (comment.length <= maxTeacherCommentLength
+        && !excluded.has(comment.toLocaleLowerCase())) return comment;
+    }
+    throw new Error('No unused two-line teacher comment is available for this class. Edit the remark to make it distinct.');
+  };
+
+  const loadTeacherCommentControls = async (
+    studentId,
+    classId,
+    sessionId,
+    termId,
+    fullName,
+    printableResults,
+    average,
+    requestId
+  ) => {
+    const canEdit = currentProfile?.role === 'administrator'
+      || currentTeacherClassTerms.has(`${classId}:${sessionId}:${termId}`);
+    teacherCommentPanel.hidden = !studentId || !canEdit;
+    teacherCommentText.disabled = !canEdit;
+    document.querySelector('[data-generate-teacher-comment]').disabled = !canEdit;
+    document.querySelector('[data-save-teacher-comment]').disabled = !canEdit;
+    teacherCommentRecord = null;
+    teacherCommentText.value = '';
+    teacherCommentMessage.textContent = '';
+    teacherCommentSuggestedText = '';
+    teacherCommentSuggestionNumber = 0;
+    setPrintResultText('class-teacher-remark', '');
+    if (!studentId || !classId || !sessionId || !termId) return;
+
+    const { data: comments, error } = await supabase
+      .from('student_class_teacher_comments')
+      .select('student_id, comment, manually_edited')
+      .eq('class_id', classId)
+      .eq('academic_session_id', sessionId)
+      .eq('term_id', termId);
+    if (requestId !== resultRequestId) return;
+    if (error) throw error;
+
+    const classComments = comments || [];
+    teacherCommentRecord = classComments.find((item) => item.student_id === studentId) || null;
+    const otherComments = classComments
+      .filter((item) => item.student_id !== studentId)
+      .map((item) => item.comment);
+    const contextKey = [studentId, classId, sessionId, termId].join(':');
+    const nextSuggestion = (variation, excludedComments) => createTeacherCommentSuggestion(
+      fullName,
+      printableResults,
+      contextKey,
+      average,
+      [...otherComments, ...excludedComments],
+      variation
+    );
+    teacherCommentSuggestedText = nextSuggestion(0, []);
+    teacherCommentSuggestionFactory = () => {
+      const comment = nextSuggestion(teacherCommentSuggestionNumber + 1, [teacherCommentText.value]);
+      teacherCommentSuggestionNumber += 1;
+      return comment;
+    };
+    teacherCommentText.value = teacherCommentRecord?.comment || teacherCommentSuggestedText;
+    setPrintResultText('class-teacher-remark', teacherCommentText.value);
+    teacherCommentMessage.textContent = canEdit
+      ? teacherCommentRecord
+        ? 'Saved teacher remark loaded. You can edit it or generate a distinct suggestion.'
+        : 'Personalized suggestion ready. Review and save it for this result.'
+      : '';
+  };
+
   const renderHybridCommentGrid = (comments) => {
     hybridCommentGrid.replaceChildren();
     const categoryFilter = hybridCommentFilter.value;
@@ -2355,14 +2551,41 @@ document.addEventListener('DOMContentLoaded', () => {
       const maxScore = component.max_score;
       return `${label.toUpperCase()}${maxScore === null || maxScore === undefined ? '' : ` (${maxScore})`}`;
     };
+    const caComponent = components.find((component) => /^CA(?:\s|$)/.test(componentPrintLabel(component)));
+    const testComponent = components.find((component) => /^TEST(?:\s|$)/.test(componentPrintLabel(component)));
+    const mergeCaAndTest = Boolean(caComponent && testComponent);
+    const printComponents = components
+      .filter((component) => !mergeCaAndTest || component.code !== caComponent.code)
+      .map((component) => {
+        if (!mergeCaAndTest || component.code !== testComponent.code) {
+          return {
+            code: component.code,
+            codes: [component.code],
+            label: componentPrintLabel(component),
+            countsTowardTotal: component.counts_toward_total === true
+          };
+        }
+        const sourceComponents = [caComponent, testComponent].filter(Boolean);
+        const maxScore = sourceComponents.every((item) =>
+          item.max_score !== null && item.max_score !== undefined
+          && Number.isFinite(Number(item.max_score)))
+          ? sourceComponents.reduce((sum, item) => sum + Number(item.max_score), 0)
+          : null;
+        return {
+          code: component.code,
+          codes: sourceComponents.map((item) => item.code),
+          label: `TEST${maxScore === null ? '' : ` (${maxScore})`}`,
+          countsTowardTotal: sourceComponents.every((item) => item.counts_toward_total === true)
+        };
+      });
     const head = document.querySelector('[data-result-print-head]');
     const body = document.querySelector('[data-result-print-body]');
     const foot = document.querySelector('[data-result-print-foot]');
     const header = document.createElement('tr');
     const headers = [
       { label: 'SUBJECTS', className: 'result-print-subject-heading' },
-      ...components.map((component) => ({
-        label: componentPrintLabel(component),
+      ...printComponents.map((component) => ({
+        label: component.label,
         className: 'result-print-vertical'
       })),
       ...['TOTAL SCORE', 'CLASS AVERAGE', 'GRADES', 'POSITION', 'REMARKS', "TEACHER'S SIGNATURE"]
@@ -2384,10 +2607,14 @@ document.addEventListener('DOMContentLoaded', () => {
       subjectCell.className = 'result-print-subject';
       subjectCell.textContent = result.class_subject_offerings?.subjects?.name || 'Subject';
       row.append(subjectCell);
-      components.forEach((component) => {
+      printComponents.forEach((component) => {
         const cell = document.createElement('td');
-        const score = calculation?.component_scores?.[component.code];
-        cell.textContent = score === null || score === undefined ? '' : String(score);
+        const scores = component.codes
+          .map((code) => calculation?.component_scores?.[code])
+          .filter((score) => score !== null && score !== undefined && Number.isFinite(Number(score)));
+        cell.textContent = scores.length
+          ? String(scores.reduce((sum, score) => sum + Number(score), 0))
+          : '';
         row.append(cell);
       });
       [
@@ -2427,7 +2654,7 @@ document.addEventListener('DOMContentLoaded', () => {
     totalLabel.className = 'result-print-subject';
     totalLabel.textContent = 'TOTAL';
     totalRow.append(totalLabel);
-    components.forEach((component) => {
+    printComponents.forEach((component) => {
       const cell = document.createElement('td');
       cell.dataset.printComponentTotal = component.code;
       totalRow.append(cell);
@@ -2468,9 +2695,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-print-component-total]').forEach((cell) => {
       if (!allSubjectsComplete) return;
       const code = cell.dataset.printComponentTotal;
-      if (components.find((component) => component.code === code)?.counts_toward_total !== true) return;
+      const component = components.find((item) => item.code === code);
+      if (component?.countsTowardTotal !== true) return;
       const scores = printableResults
-        .map(({ calculation }) => calculation?.component_scores?.[code])
+        .flatMap(({ calculation }) => component.codes
+          .map((componentCode) => calculation?.component_scores?.[componentCode]))
         .filter((score) => score !== null && score !== undefined && Number.isFinite(Number(score)));
       if (scores.length) {
         cell.textContent = String(scores.reduce((sum, score) => sum + Number(score), 0));
@@ -2507,10 +2736,24 @@ document.addEventListener('DOMContentLoaded', () => {
     principalCommentText.value = '';
     setPrintResultText('principal-comment', '');
     principalCommentRecord = null;
+    teacherCommentPanel.hidden = true;
+    teacherCommentText.value = '';
+    teacherCommentMessage.textContent = '';
+    setPrintResultText('class-teacher-remark', '');
+    teacherCommentRecord = null;
     setScreenNotice('[data-result-notice]', message);
   };
 
-  const renderResultView = async (calculations, enrollments, studentId, classId, sessionId, termId, selectedSubjects = []) => {
+  const renderResultView = async (
+    calculations,
+    enrollments,
+    studentId,
+    classId,
+    sessionId,
+    termId,
+    selectedSubjects = [],
+    requestId
+  ) => {
     const enrollment = enrollments.find((item) => item.student_id === studentId);
     const student = enrollment?.students;
     if (!student) {
@@ -2639,6 +2882,7 @@ document.addEventListener('DOMContentLoaded', () => {
         p_academic_session_id: sessionId,
         p_term_id: termId
       });
+      if (requestId !== resultRequestId) return;
       if (error) throw error;
       const standing = standings?.find((item) => item.student_id === studentId);
       setResultMetric('total',
@@ -2657,15 +2901,29 @@ document.addEventListener('DOMContentLoaded', () => {
         printableResults,
         printComponents
       );
-      await loadPrincipalCommentControls(
-        studentId,
-        classId,
-        sessionId,
-        termId,
-        standing?.is_complete && standing.average_score !== null
-          ? Number(standing.average_score).toFixed(1)
-          : null
-      );
+      const studentAverage = standing?.is_complete && standing.average_score !== null
+        ? Number(standing.average_score).toFixed(1)
+        : null;
+      await Promise.all([
+        loadPrincipalCommentControls(
+          studentId,
+          classId,
+          sessionId,
+          termId,
+          studentAverage
+        ),
+        loadTeacherCommentControls(
+          studentId,
+          classId,
+          sessionId,
+          termId,
+          fullName,
+          printableResults,
+          studentAverage,
+          requestId
+        )
+      ]);
+      if (requestId !== resultRequestId) return;
       setScreenNotice('[data-result-notice]', streamClass && !selectedSubjects.length
         ? 'Assign this student a division and nine subjects in the register before processing their result.'
         : results.length
@@ -3027,6 +3285,72 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('Principal comment saved.');
     } catch (error) {
       principalCommentMessage.textContent = error.message || 'Could not save the principal comment.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  teacherCommentText.addEventListener('input', () => {
+    setPrintResultText('class-teacher-remark', teacherCommentText.value);
+  });
+
+  document.querySelector('[data-generate-teacher-comment]').addEventListener('click', () => {
+    try {
+      teacherCommentText.value = teacherCommentSuggestionFactory();
+      teacherCommentSuggestedText = teacherCommentText.value;
+      setPrintResultText('class-teacher-remark', teacherCommentText.value);
+      teacherCommentMessage.textContent = 'A distinct suggestion has been generated. Save it to keep it on this result.';
+    } catch (error) {
+      teacherCommentMessage.textContent = error.message || 'Could not generate a distinct teacher comment.';
+    }
+  });
+
+  document.querySelector('[data-save-teacher-comment]').addEventListener('click', async () => {
+    const comment = teacherCommentText.value.trim();
+    if (!comment) {
+      teacherCommentMessage.textContent = 'Enter a teacher remark before saving.';
+      return;
+    }
+    if (!resultStudentSelect.value || !resultClassSelect.value
+      || !resultSessionSelect.value || !resultTermSelect.value) return;
+    const commentContext = {
+      studentId: resultStudentSelect.value,
+      classId: resultClassSelect.value,
+      sessionId: resultSessionSelect.value,
+      termId: resultTermSelect.value
+    };
+    const manuallyEdited = comment === teacherCommentSuggestedText
+      ? false
+      : teacherCommentRecord?.comment === comment
+        ? teacherCommentRecord.manually_edited
+        : true;
+    const button = document.querySelector('[data-save-teacher-comment]');
+    button.disabled = true;
+    try {
+      const { error } = await supabase.rpc('save_student_class_teacher_comment', {
+        p_student_id: commentContext.studentId,
+        p_class_id: commentContext.classId,
+        p_academic_session_id: commentContext.sessionId,
+        p_term_id: commentContext.termId,
+        p_comment: comment,
+        p_manually_edited: manuallyEdited
+      });
+      if (error) throw error;
+      if (resultStudentSelect.value !== commentContext.studentId
+        || resultClassSelect.value !== commentContext.classId
+        || resultSessionSelect.value !== commentContext.sessionId
+        || resultTermSelect.value !== commentContext.termId) return;
+      teacherCommentRecord = {
+        student_id: commentContext.studentId,
+        comment,
+        manually_edited: manuallyEdited
+      };
+      teacherCommentSuggestedText = comment;
+      setPrintResultText('class-teacher-remark', comment);
+      teacherCommentMessage.textContent = 'Teacher remark saved for this student result.';
+      showToast("Class teacher's remark saved.");
+    } catch (error) {
+      teacherCommentMessage.textContent = error.message || "Could not save the class teacher's remark.";
     } finally {
       button.disabled = false;
     }
@@ -4030,6 +4354,8 @@ document.addEventListener('DOMContentLoaded', () => {
     currentClassesAll = allClasses;
     currentSessions = sessions;
     currentTeacherClassIds = new Set((classAssignmentsResult.data || []).map((item) => item.class_id));
+    currentTeacherClassTerms = new Set((classAssignmentsResult.data || [])
+      .map((item) => `${item.class_id}:${item.academic_session_id}:${item.term_id}`));
     currentTeacherClassSessionMap = new Map(
       (classAssignmentsResult.data || []).map((item) => [
         item.class_id,

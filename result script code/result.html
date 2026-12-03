@@ -1,0 +1,727 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turning Point International School - Cumulative Report</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+@page {
+    size: A4 portrait;
+    margin: 0;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    background: #ddd;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #111;
+}
+
+.sheet {
+    width: 210mm;
+    min-height: 297mm;
+    margin: auto;
+    padding: 10mm 11mm 9mm;
+    background: white;
+    position: relative;
+    border: 2px solid #222;
+    outline: 1px solid #222;
+    outline-offset: -5px;
+    overflow: hidden;
+}
+
+/* PAGE BORDER */
+.sheet::before {
+    content: "";
+    position: absolute;
+    inset: 5mm;
+    border: 1.5px solid #222;
+    pointer-events: none;
+}
+
+/* HEADER */
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 29mm;
+    position: relative;
+}
+
+.logo {
+    width: 29mm;
+    height: 29mm;
+    border: 3px solid #222;
+    border-radius: 12% 12% 40% 40%;
+    transform: rotate(-5deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3px;
+    font-size: 7px;
+    font-weight: bold;
+    position: relative;
+}
+
+.logo-inner {
+    border: 1px solid #222;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.logo-inner span {
+    font-size: 18px;
+}
+
+.school-heading {
+    flex: 1;
+    text-align: center;
+    padding-left: 4mm;
+}
+
+.school-heading h1 {
+    font-family: Georgia, serif;
+    font-size: 20px;
+    font-weight: 900;
+    margin: 0 0 2px;
+    white-space: nowrap;
+    text-decoration: underline;
+}
+
+.school-heading h3 {
+    font-family: Georgia, serif;
+    font-size: 13px;
+    font-style: italic;
+    margin: 2px 0;
+}
+
+.school-heading h4 {
+    font-size: 12px;
+    margin: 3px 0;
+    font-weight: 900;
+}
+
+.school-heading h2 {
+    font-size: 15px;
+    margin: 1px 0;
+    font-weight: 900;
+}
+
+/* STUDENT DETAILS */
+.details {
+    margin-top: 5mm;
+    font-size: 10px;
+    font-weight: bold;
+}
+
+.detail-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3mm;
+    margin-bottom: 2px;
+    min-height: 17px;
+}
+
+.field {
+    display: flex;
+    align-items: end;
+    white-space: nowrap;
+}
+
+.field label {
+    flex-shrink: 0;
+}
+
+.line {
+    flex: 1;
+    min-width: 15px;
+    height: 15px;
+    border-bottom: 1px solid #222;
+    padding-left: 4px;
+    font-family: cursive;
+    font-size: 12px;
+    font-weight: normal;
+}
+
+/* MAIN TABLE AREA */
+.report {
+    display: grid;
+    grid-template-columns: 64% 36%;
+    margin-top: 4mm;
+    border: 1.5px solid #222;
+}
+
+.academic {
+    border-right: 1.5px solid #222;
+    min-width: 0;
+}
+
+.domain {
+    min-width: 0;
+}
+
+/* SECTION HEADINGS */
+.section-heading {
+    height: 10mm;
+    border-bottom: 1px solid #222;
+    display: flex;
+    justify-content: center;
+    align-items: end;
+    text-align: center;
+    font-size: 10px;
+    font-weight: bold;
+    padding-bottom: 2px;
+}
+
+.domain .section-heading {
+    align-items: center;
+    padding: 2px;
+}
+
+/* ACADEMIC TABLE */
+table {
+    border-collapse: collapse;
+    width: 100%;
+    table-layout: fixed;
+}
+
+.academic-table th,
+.academic-table td {
+    border: 1px solid #444;
+    text-align: center;
+    font-size: 8px;
+    padding: 1px;
+    height: 4.05mm;
+}
+
+.academic-table th {
+    font-weight: bold;
+}
+
+.academic-table .subject {
+    width: 37%;
+    text-align: left;
+    padding-left: 4px;
+    font-size: 8.5px;
+}
+
+.academic-table .vertical {
+    height: 30mm;
+    vertical-align: middle;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: normal;
+    font-size: 8px;
+    padding: 2px;
+}
+
+.academic-table .subject-heading {
+    text-align: center;
+    vertical-align: middle;
+    writing-mode: horizontal-tb;
+    transform: none;
+}
+
+.academic-table .blank {
+    height: 4.05mm;
+}
+
+.academic-table .total-row td {
+    height: 5mm;
+    font-weight: bold;
+}
+
+/* DOMAIN TABLES */
+.domain-table th,
+.domain-table td {
+    border: 1px solid #444;
+    height: 4.05mm;
+    font-size: 8px;
+    padding: 1px 2px;
+}
+
+.domain-table th {
+    font-weight: bold;
+    text-align: center;
+}
+
+.domain-table .behaviour {
+    width: 70%;
+    text-align: left;
+    padding-left: 4px;
+}
+
+.domain-table .grade {
+    width: 6%;
+    text-align: center;
+}
+
+.domain-table .domain-title {
+    text-align: center;
+    font-size: 9px;
+    font-weight: bold;
+}
+
+.domain-table .sub-title {
+    font-weight: bold;
+    text-align: center;
+    height: 6mm;
+}
+
+/* COMMENTS */
+.comments {
+    font-size: 9px;
+    font-weight: bold;
+    border-top: 1px solid #222;
+}
+
+.comment-line {
+    height: 10mm;
+    border-bottom: 1px solid #444;
+    padding: 4px;
+}
+
+/* DECISION */
+.decision {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    height: 9mm;
+    padding: 3px;
+    font-size: 9px;
+    font-weight: bold;
+    border-top: 1px solid #222;
+}
+
+/* KEY TO RATINGS */
+.key {
+    border-top: 1px solid #222;
+    padding: 3px 5px;
+    font-size: 9px;
+}
+
+.key h4 {
+    font-size: 10px;
+    margin: 2px 0 3px;
+    text-align: center;
+    text-decoration: underline;
+}
+
+.key-row {
+    display: grid;
+    grid-template-columns: 15px 1fr 40px 1fr;
+    gap: 3px;
+    margin-bottom: 2px;
+}
+
+/* BOTTOM SECTION */
+.bottom {
+    display: grid;
+    grid-template-columns: 65% 35%;
+    margin-top: 3mm;
+    border: 1.5px solid #222;
+    min-height: 24mm;
+}
+
+.interpretation {
+    padding: 4px;
+    border-right: 1px solid #222;
+    font-size: 9px;
+}
+
+.interpretation h4 {
+    text-align: center;
+    text-decoration: underline;
+    margin: 2px 0 5px;
+    font-size: 10px;
+}
+
+.interpretation-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+}
+
+.signature {
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    padding: 5px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: bold;
+}
+
+.signature-line {
+    border-bottom: 1px solid #222;
+    margin-bottom: 5px;
+    height: 12mm;
+}
+
+/* PRINT */
+@media print {
+    body {
+        padding: 0;
+        background: white;
+    }
+
+    .sheet {
+        margin: 0;
+        width: 210mm;
+        height: 297mm;
+        box-shadow: none;
+        page-break-after: avoid;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="sheet">
+
+    <!-- SCHOOL HEADER -->
+    <header class="header">
+
+        <div class="logo">
+            <div class="logo-inner">
+                TURNING POINT
+                <br>
+                INTERNATIONAL
+                <br>
+                SCHOOL
+                <span>▱</span>
+                <small>EXCELLENCE AND KNOWLEDGE</small>
+            </div>
+        </div>
+
+        <div class="school-heading">
+            <h1>TURNING POINT INTERNATIONAL SCHOOL</h1>
+            <h3>UMUODE VILLAGE OSISIOMA NGWA L.G.A.</h3>
+            <h4>ASSESSMENT RECORD FOR SENIOR SECONDARY SCHOOLS</h4>
+            <h2>CUMULATIVE REPORT</h2>
+        </div>
+
+    </header>
+
+
+    <!-- STUDENT INFORMATION -->
+    <section class="details">
+
+        <div class="detail-row">
+            <div class="field">
+                <label>NAME OF STUDENT:</label>
+                <div class="line"></div>
+            </div>
+            <div></div>
+        </div>
+
+        <div class="detail-row">
+            <div class="field">
+                <label>CLASS:</label>
+                <div class="line"></div>
+                <label>NO. IN CLASS</label>
+                <div class="line"></div>
+            </div>
+
+            <div class="field">
+                <label>SEX:</label>
+                <div class="line"></div>
+                <label>POSITION</label>
+                <div class="line"></div>
+            </div>
+        </div>
+
+        <div class="detail-row">
+            <div class="field">
+                <label>TERM:</label>
+                <div class="line"></div>
+                <label>NEXT TERM BEGINS:</label>
+                <div class="line"></div>
+            </div>
+
+            <div class="field">
+                <label>STUDENT'S NO:</label>
+                <div class="line"></div>
+            </div>
+        </div>
+
+        <div class="detail-row">
+            <div class="field">
+                <label>NO OF TIMES SCHOOL OPENED</label>
+                <div class="line"></div>
+            </div>
+
+            <div class="field">
+                <label>NO OF TIMES PRESENT</label>
+                <div class="line"></div>
+            </div>
+        </div>
+
+        <div class="detail-row">
+            <div class="field">
+                <label>DATE:</label>
+                <div class="line"></div>
+                <label>20</label>
+                <div class="line"></div>
+            </div>
+
+            <div class="field">
+                <label>CLASS AVERAGE:</label>
+                <div class="line"></div>
+            </div>
+        </div>
+
+    </section>
+
+
+    <!-- MAIN REPORT -->
+    <section class="report">
+
+        <!-- ACADEMIC PROGRESS -->
+        <div class="academic">
+
+            <div class="section-heading">
+                ACADEMIC PROGRESS REPORT SUMMARIES AND TESTS
+            </div>
+
+            <table class="academic-table">
+
+                <thead>
+                    <tr>
+                        <th class="subject subject-heading">SUBJECTS</th>
+                        <th class="vertical">CLASS WORK<br>(30%)</th>
+                        <th class="vertical">TERMS EXAM<br>(70%)</th>
+                        <th class="vertical">TOTAL SCORE<br>(100%)</th>
+                        <th class="vertical">CLASS AVERAGE</th>
+                        <th class="vertical">TOTAL SCORE</th>
+                        <th class="vertical">GRADES</th>
+                        <th class="vertical">POSITION</th>
+                        <th class="vertical">REMARKS</th>
+                        <th class="vertical">TEACHER'S SIGNATURE</th>
+                    </tr>
+                </thead>
+
+                <tbody id="subjects">
+
+                    <tr><td class="subject">English Language</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">Literature in English</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">French</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">Igbo</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">C.R.S</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">Mathematics</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">Physics</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">Chemistry</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">Biology</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">Computer</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">Economics</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">Commerce</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">Government</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">Home Management</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">Geography</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">Agric Science</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">Food and Nutrition</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject">Further Maths</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+
+                    <tr><td class="subject"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="subject"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+
+                </tbody>
+
+                <tfoot>
+                    <tr class="total-row">
+                        <td class="subject" style="text-align:center;">TOTAL</td>
+                        <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                    </tr>
+                </tfoot>
+
+            </table>
+
+            <div class="decision">
+                <span>DECISION:</span>
+                <span>PASS</span>
+                <span>FAILS</span>
+            </div>
+
+            <div class="comments">
+                <div class="comment-line">
+                    CLASS TEACHER'S REMARKS
+                </div>
+
+                <div class="comment-line">
+                    PRINCIPAL'S COMMENTS
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- AFFECTIVE AND PSYCHOMOTOR DOMAINS -->
+        <div class="domain">
+
+            <div class="section-heading">
+                <div>
+                    AFFECTIVE DOMAIN
+                    <br>
+                    (VALUES, ATTITUDES, INTERESTS, CHARACTER)
+                </div>
+            </div>
+
+            <table class="domain-table">
+
+                <tr>
+                    <th colspan="1" class="domain-title">BEHAVIOURS</th>
+                    <th colspan="5" class="domain-title">GRADINGS</th>
+                </tr>
+
+                <tr>
+                    <th class="behaviour"></th>
+                    <th class="grade">A</th>
+                    <th class="grade">B</th>
+                    <th class="grade">C</th>
+                    <th class="grade">D</th>
+                    <th class="grade">E</th>
+                </tr>
+
+                <tr><td class="behaviour">AESTHETIC APPRECIATION</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">ATTENDANCE AT CLASS</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Creativity</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Honesty</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Initiative</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Leadership Role</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Neatness</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Obedience</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Politeness</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Punctuality</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Self-Control</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Sense of Responsibility</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Sociability</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Organizational Ability</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Perseverance</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Spirit of Co-operation</td><td></td><td></td><td></td><td></td><td></td></tr>
+
+                <tr>
+                    <th colspan="6" class="sub-title">
+                        PSYCHOMOTOR DOMAIN
+                        <br>
+                        (Manual and Physical Skills)
+                    </th>
+                </tr>
+
+                <tr>
+                    <th class="behaviour">ACTIVITIES</th>
+                    <th colspan="5">GRADINGS</th>
+                </tr>
+
+                <tr>
+                    <th class="behaviour"></th>
+                    <th class="grade">A</th>
+                    <th class="grade">B</th>
+                    <th class="grade">C</th>
+                    <th class="grade">D</th>
+                    <th class="grade">E</th>
+                </tr>
+
+                <tr><td class="behaviour">Games</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Sports</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Handling of Tools</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Handwriting</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Communication Skills</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Painting &amp; Drawing</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Musical Skills</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="behaviour">Crafts</td><td></td><td></td><td></td><td></td><td></td></tr>
+
+            </table>
+
+
+            <!-- KEY TO RATINGS -->
+            <div class="key">
+
+                <h4>KEY TO RATINGS</h4>
+                <strong>AFFECTIVE &amp; PSYCHOMOTOR DOMAINS</strong>
+
+                <div class="key-row">
+                    <span>A</span><span>= Excellent</span>
+                    <span>i.e</span><span>80% and Above</span>
+                </div>
+
+                <div class="key-row">
+                    <span>B</span><span>= Very Good</span>
+                    <span></span><span>60 - 79%</span>
+                </div>
+
+                <div class="key-row">
+                    <span>C</span><span>= Good</span>
+                    <span></span><span>50 - 59%</span>
+                </div>
+
+                <div class="key-row">
+                    <span>D</span><span>= Fair</span>
+                    <span></span><span>40 - 49%</span>
+                </div>
+
+                <div class="key-row">
+                    <span>E</span><span>= Fail</span>
+                    <span></span><span>Below 40%</span>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- BOTTOM INTERPRETATION AND SIGNATURE -->
+    <section class="bottom">
+
+        <div class="interpretation">
+
+            <h4>INTERPRETATION OF GRADES (COGNITIVE DOMAIN)</h4>
+
+            <div class="interpretation-grid">
+
+                <div>
+                    FAIL = 0 - 49
+                    <br>
+                    PASS = 50 - 59
+                </div>
+
+                <div>
+                    MERIT = 60 - 79
+                    <br>
+                    DISTINCTION = 80 &amp; ABOVE
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="signature">
+            <div class="signature-line"></div>
+            PRINCIPAL'S SIGNATURE AND DATE
+        </div>
+
+    </section>
+
+</div>
+
+</body>
+</html>

@@ -2072,6 +2072,10 @@ input, select {
   gap: 16px;
 }
 
+.teacher-comment-controls {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .principal-comment-controls label,
 .principal-comment-library-form label {
   display: grid;
@@ -2495,6 +2499,10 @@ input, select {
     min-height: 10mm;
   }
 
+  .result-print-term-row {
+    grid-template-columns: minmax(0, 1fr) 48mm;
+  }
+
   .result-print-field {
     display: flex;
     min-width: 0;
@@ -2547,7 +2555,8 @@ input, select {
     padding: 0 34mm;
     text-align: center;
     white-space: normal;
-    font-size: 18pt;
+    font-family: "Alkatra", cursive;
+    font-size: 16.5pt;
     font-weight: 900;
     line-height: 1.05;
     text-transform: uppercase;
@@ -2712,6 +2721,18 @@ input, select {
 
   .result-print-comments > div span {
     display: block;
+  }
+
+  .result-print-comments [data-print-result-class-teacher-remark] {
+    max-height: 8mm;
+    margin-top: .1mm;
+    overflow: hidden;
+    color: #222;
+    font-family: Tahoma, Arial, sans-serif;
+    font-size: 8.5pt;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: left;
   }
 
   .result-print-comments [data-print-result-principal-comment] {

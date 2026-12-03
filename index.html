@@ -6,7 +6,7 @@
     <title>EduResults School Portal</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Alkatra:wght@400..700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body class="auth-required">
@@ -392,6 +392,26 @@
               <div class="principal-comment-library-list" data-principal-comment-library-list></div>
             </div>
           </section>
+          <section class="panel principal-comment-panel teacher-comment-panel" data-teacher-comment-panel hidden>
+            <div class="panel-header">
+              <div>
+                <h3>Class teacher's comment</h3>
+                <p class="muted-text">A personalized draft based on this student's results. Edit it to add your own knowledge of the student.</p>
+              </div>
+            </div>
+            <div class="principal-comment-controls teacher-comment-controls">
+              <label>Teacher's remark
+                <textarea rows="3" maxlength="300" data-teacher-comment-text placeholder="The class teacher's remark will appear on the report card."></textarea>
+              </label>
+            </div>
+            <div class="principal-comment-actions">
+              <span class="form-message" data-teacher-comment-message aria-live="polite"></span>
+              <div>
+                <button class="ghost-btn compact" type="button" data-generate-teacher-comment>Generate another suggestion</button>
+                <button class="btn-primary compact" type="button" data-save-teacher-comment>Save teacher's remark</button>
+              </div>
+            </div>
+          </section>
           <div class="overview-grid three result-metrics"><article class="metric-card"><div><label>Grand total</label><strong data-result-total>—</strong></div></article><article class="metric-card"><div><label>Average score</label><strong data-result-average>—</strong></div></article><article class="metric-card"><div><label>Class position</label><strong data-result-position>—</strong></div></article></div>
           <div class="panel"><div class="panel-header"><h3>Subject performance</h3><span class="muted-text" data-result-context></span></div><div class="table-wrap"><table class="data-table"><thead data-result-head></thead><tbody data-result-body></tbody></table></div></div>
           <section class="panel result-preview-panel" aria-labelledby="result-preview-title">
@@ -421,8 +441,8 @@
                 <div class="result-print-field"><label>CLASS:</label><span data-print-result-class></span><label>NO. IN CLASS:</label><span data-print-result-class-size></span></div>
                 <div class="result-print-field"><label>SEX:</label><span data-print-result-sex></span><label>POSITION:</label><span data-print-result-position></span></div>
               </div>
-              <div class="result-print-detail-row">
-                <div class="result-print-field"><label>TERM:</label><span data-print-result-term></span><label>NEXT TERM BEGINS:</label><span class="result-print-blank"></span></div>
+              <div class="result-print-detail-row result-print-term-row">
+                <div class="result-print-field"><label>TERM:</label><span data-print-result-term></span><label>NEXT TERM BEGINS:</label><span class="result-print-blank">4TH JANUARY 2027</span></div>
                 <div class="result-print-field"><label>STUDENT'S NO:</label><span data-print-result-admission></span></div>
               </div>
               <div class="result-print-detail-row">
