@@ -2392,7 +2392,8 @@ input, select {
     padding: 5mm 5mm 1.5rem;
     flex-direction: column;
     overflow: hidden;
-    transform: none !important;
+    transform: scale(.9395, .9572) !important;
+    transform-origin: center center;
     color: #111;
     background: #fff;
     font-family: Tahoma, Arial, sans-serif;
@@ -2407,6 +2408,9 @@ input, select {
     -webkit-print-color-adjust: exact;
   }
 
+  body[data-print-mode="result"] .result-print-sheet::before {
+    inset: 0;
+  }
 }
 
   .result-print-sheet::before {
@@ -2702,7 +2706,7 @@ input, select {
   .result-print-comments {
     display: grid;
     flex: 0 0 auto;
-    grid-template-rows: repeat(2, 13.5mm);
+    grid-template-rows: 12mm 15mm;
     font-size: 10pt;
     font-weight: 900;
     margin-top: 3px;
@@ -2736,15 +2740,17 @@ input, select {
   }
 
   .result-print-comments [data-print-result-principal-comment] {
+    box-sizing: border-box;
     max-height: 8mm;
     margin-top: .1mm;
     overflow: hidden;
+    white-space: nowrap;
     color: #222;
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 9pt;
+    font-size: 8pt;
     font-style: italic;
     font-weight: 600;
-    line-height: 1.15;
+    line-height: 1.05;
     text-align: left;
   }
 

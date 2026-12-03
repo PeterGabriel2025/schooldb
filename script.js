@@ -2148,8 +2148,44 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  const principalCommentPrintShortcuts = new Map([
+    ['An exceptional performance. Keep up the excellent work and continue to aim higher.', 'Exceptional work; keep aiming high.'],
+    ['A highly impressive result. Your dedication and consistency are commendable.', 'Excellent result; keep up your dedication.'],
+    ['Excellent achievement. You have demonstrated outstanding knowledge and commitment.', 'Excellent achievement; keep showing commitment.'],
+    ['A very good result. Continue to work hard and improve steadily across all subjects.', 'Very good work; keep improving across subjects.'],
+    ['You performed creditably this term. Greater effort can lead to an even better result.', 'Good effort can bring even better results.'],
+    ['A commendable performance. Maintain this standard and remain focused on your studies.', 'Maintain this standard and stay focused.'],
+    ['A good performance. With more concentration and practice, you can achieve greater success.', 'Good effort; practise for greater success.'],
+    ['You made satisfactory progress this term. Apply yourself more consistently in the next term.', 'Good progress; work more consistently.'],
+    ['A fair result with clear potential for improvement. Continue to study with determination.', 'Keep studying with determination to improve.'],
+    ['You have shown some progress, but greater effort is required to improve your performance.', 'More effort will help you improve.'],
+    ['A fair attempt this term. Focus more on weak subjects and participate actively in class.', 'Focus on weaker subjects and take part in class.'],
+    ['There is room for improvement. With regular study and good discipline, better results are achievable.', 'Regular study and discipline will improve results.'],
+    ['Your performance needs improvement. Please work harder and seek help in difficult subjects.', 'Work harder and seek help with difficult subjects.'],
+    ['More serious effort is required next term. Improved concentration and consistency are essential.', 'Improve effort, focus, and consistency next term.'],
+    ['A below-average performance. With dedication, discipline, and support, improvement is possible.', 'Dedication and support can improve your results.']
+  ]);
+
+  const compactPrincipalCommentForPrint = (value) => {
+    const comment = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
+    if (!comment) return '—';
+    const shortcut = principalCommentPrintShortcuts.get(comment);
+    if (shortcut) return shortcut;
+    if (comment.length <= 56) return comment;
+
+    const average = Number(principalCommentAverage);
+    if (Number.isFinite(average) && average >= 80) return 'Excellent work; keep aiming high.';
+    if (Number.isFinite(average) && average >= 70) return 'Very good work; stay focused.';
+    if (Number.isFinite(average) && average >= 60) return 'Good effort; keep improving steadily.';
+    if (Number.isFinite(average) && average >= 50) return 'More effort will help you improve.';
+    return 'Work hard and seek help when needed.';
+  };
+
   const setPrintResultText = (field, value) => {
-    document.querySelector(`[data-print-result-${field}]`).textContent = value || '—';
+    const text = field === 'principal-comment'
+      ? compactPrincipalCommentForPrint(value)
+      : value || '—';
+    document.querySelector(`[data-print-result-${field}]`).textContent = text;
   };
 
   const setResultMetric = (field, value) => {
